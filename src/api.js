@@ -1,5 +1,6 @@
 // API ของระบบ Mousetrap (Cloudflare Workers + D1)
 // เส้นทาง /api/* ต้องอยู่หลัง Cloudflare Access (ดู README)
+import { loadSettings, cleanSettings, saveSettings } from '../lib/settings.js';
 import { json, identity, roleOf, isEditor, isAdmin, mapStation, mapInsp, STATUSES, ROLES, clip, num, newSalt, hashPassword, tempPassword } from '../lib/common.js';
 
 const MAX_IMG = 1_900_000; // D1 จำกัดแถวละ ~2MB
@@ -34,9 +35,22 @@ export async function handleApi(request, env, seg) {
         db.prepare('SELECT * FROM mt_stations').all(),
         db.prepare('SELECT * FROM mt_inspections ORDER BY date DESC').all()
       ]);
-      const out = { layouts: L.results, stations: S.results.map(mapStation), insps: I.results.map(mapInsp) };
+      const out = { settings: await loadSettings(db), layouts: L.results, stations: S.results.map(mapStation), insps: I.results.map(mapInsp) };
       if (isAdmin(user)) out.users = (await db.prepare('SELECT email, role, name FROM mt_users ORDER BY email').all()).results;
       return json(out);
+    }
+
+    // ---------- ตั้งค่าบริษัท/ระบบ (Admin) ----------
+    if (a === 'settings' && m === 'GET') {
+      const f = needAdmin(); if (f) return f;
+      return json({ settings: await loadSettings(db), integrations: { mail: !!(env.RESEND_API_KEY && env.MAIL_FROM), line: !!(env.LINE_TOKEN && env.LINE_TO) } });
+    }
+    if (a === 'settings' && m === 'PUT') {
+      const f = needAdmin(); if (f) return f;
+      const d = await body(); if (!d) return bad();
+      const o = cleanSettings(d); if (o.error) return bad(o.error);
+      await saveSettings(db, o);
+      return json({ ok: true, settings: o });
     }
 
     // ---------- จุดติดตั้ง ----------

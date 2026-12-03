@@ -201,6 +201,7 @@ const STATUS={
   missing:{t:'ไม่มีกรงดักหนู/สูญหาย',c:'#6b7280',tc:'#fff'}};
 const TYPES=['กรงดักหนู','กล่องเหยื่อ','แผ่นกาวดักหนู','เครื่องดักไฟฟ้า'];
 function toast(m,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),err?5000:2600)}
+function applySettings(st){if(!st)return;['company','contact','publicBaseUrl','defaultMailTo'].forEach(k=>{if(typeof st[k]==='string'&&(st[k]||k==='company'&&CF))CFG[k]=st[k]});const c=$('#company');if(c)c.textContent=CFG.company||'Monitoring'}
 function toBase(){return (CFG.publicBaseUrl||location.href.split('#')[0]).replace(/\/$/,'')}
 const stUrl=c=>toBase()+'#/s/'+encodeURIComponent(c);
 function qrUrl(text){if(typeof qrcode==='undefined')return '';const q=qrcode(0,'M');q.addData(text);q.make();return q.createDataURL(8,2)}
@@ -317,6 +318,7 @@ const isBoot=ems=>ems.some(e=>CFG.bootstrapAdmins.map(x=>x.toLowerCase()).includ
 const route=()=>{const p=location.hash.replace(/^#\/?/,'').split('/');return {k:p[0]||'',v:decodeURIComponent(p[1]||'')}};
 async function boot(){
   $('#company').textContent=CFG.company||'Monitoring';
+  if(CF&&!boot.i){boot.i=1;try{const r=await fetch((CFG.apiBase||'')+'/pub/info');if(r.ok)applySettings(await r.json())}catch(e){}}
   if(!boot.h){boot.h=1;window.addEventListener('hashchange',()=>{if(S.layouts.length)applyRoute()})}
   if(CF){
     try{const me=await api('/me');S.user={email:me.email,role:me.role,name:me.name||me.email,mustChange:!!me.mustChange};return enter()}
@@ -366,7 +368,7 @@ async function enter(){
     }else if(CF){
       const d=await api('/data');
       if(!d.layouts.length&&S.user.role==='Admin'){await api('/seed',{method:'POST',body:{layouts:DEFAULT_LAYOUTS.map(l=>({id:l.id,name:l.name,src:'builtin:'+l.id,w:l.w,h:l.h})),stations:seedStations().map(s=>({...s,_id:uid()}))}});Object.assign(d,await api('/data'))}
-      Object.assign(S,{layouts:d.layouts,stations:d.stations,insps:d.insps,users:d.users||[]});
+      Object.assign(S,{layouts:d.layouts,stations:d.stations,insps:d.insps,users:d.users||[]});applySettings(d.settings);
     }else{const d=await DemoDB.load();Object.assign(S,{layouts:d.layouts,stations:d.stations,insps:d.insps,users:d.users})}
   }catch(e){console.error(e);$('#login').classList.remove('hidden');return loginScreen('โหลดข้อมูลไม่สำเร็จ: '+e.message)}
   S.pub=false;startApp()
@@ -377,7 +379,7 @@ async function enterPublic(){
   $('#login').classList.add('hidden');S.pub=true;S.user=null;
   try{
     if(CF){const rs=await fetch((CFG.apiBase||'')+'/pub/data');const r=await rs.json().catch(()=>({error:'server_error'}));if(!rs.ok)throw new Error({database_not_initialized:'ฐานข้อมูลยังไม่ได้สร้างตาราง (ให้ Admin รัน schema.sql ใน D1 Console)',database_not_bound:'ยังไม่ได้ผูกฐานข้อมูล D1 กับระบบ'}[r.error]||('เซิร์ฟเวอร์ผิดพลาด ('+rs.status+')'));
-      S.layouts=r.layouts;S.stations=r.stations.map(s=>({...s,isPublic:true,note:''}));S.insps=r.stations.filter(s=>s.lastDate).map(s=>({code:s.code,date:s.lastDate,status:s.status,count:0,inspector:'',note:''}));
+      applySettings({company:r.company,contact:r.contact});S.layouts=r.layouts;S.stations=r.stations.map(s=>({...s,isPublic:true,note:''}));S.insps=r.stations.filter(s=>s.lastDate).map(s=>({code:s.code,date:s.lastDate,status:s.status,count:0,inspector:'',note:''}));
     }else if(M365&&CFG.publicApiUrl){const r=await (await fetch(CFG.publicApiUrl)).json();
       S.layouts=(r.layouts||DEFAULT_LAYOUTS).map(l=>({id:l.id,name:l.name,src:l.url||l.src||(DEFAULT_LAYOUTS.find(d=>d.id===l.id)||{}).src,w:l.w||0,h:l.h||0}));
       S.stations=(r.stations||[]).map(s=>({...s,isPublic:true}));S.insps=(r.stations||[]).filter(s=>s.lastDate).map(s=>({code:s.code,date:s.lastDate,status:s.status,count:0,inspector:'',note:''}));
@@ -396,10 +398,10 @@ async function startApp(){
 function applyRoute(){const r=route();if(r.k==='s'){const s=byCode(r.v);if(s){S.layoutId=s.layoutId;renderAll(true).then(()=>openStation(s.code,true))}else if(!S.user){toast('ต้องเข้าสู่ระบบเพื่อดูจุดนี้',1);if(S.pub)renderHeader()}else toast('ไม่พบจุด '+r.v,1)}}
 function renderHeader(){
   const h=$('#hbtns');const b=[];
-  if(S.user){b.push(['xl','📊','Excel'],['jpg','🖼️','JPEG'],['mail','✉️','ส่งอีเมล'],['line','💬','LINE'],['qr','🔳','พิมพ์ QR']);if(can.admin())b.push(['users','👥','ผู้ใช้งาน'])}
+  if(S.user){b.push(['xl','📊','Excel'],['jpg','🖼️','JPEG'],['mail','✉️','ส่งอีเมล'],['line','💬','LINE'],['qr','🔳','พิมพ์ QR']);if(can.admin()){b.push(['users','👥','ผู้ใช้งาน']);if(CF)b.push(['set','⚙️','ตั้งค่า'])}}
   else b.push(['login','🔐','เข้าสู่ระบบ'],['qrmap','🔳','QR หน้านี้']);
-  h.innerHTML=b.map(([k,i,t])=>`<button class="hb" data-a="${k}">${i} <span>${t}</span></button>`).join('');
-  h.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>({xl:exportXlsx,jpg:()=>exportJpg(),mail:mailModal,line:lineModal,qr:qrModal,users:usersModal,login:()=>{location.hash='';S.pub=false;loginScreen()},qrmap:()=>qrModal(true)}[x.dataset.a]()));
+  h.innerHTML=b.map(([k,i,t])=>`<button class="hb" data-a="${k}">${i} <span>${t}</span></button>`).join('')+(!S.user&&CFG.contact?`<span style="color:#fff;font-size:12px;opacity:.85;margin-left:8px">☎ ${esc(CFG.contact)}</span>`:'');
+  h.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>({xl:exportXlsx,jpg:()=>exportJpg(),mail:mailModal,line:lineModal,qr:qrModal,users:usersModal,set:settingsModal,login:()=>{location.hash='';S.pub=false;loginScreen()},qrmap:()=>qrModal(true)}[x.dataset.a]()));
   const u=S.user;$('#uchip').innerHTML=u?`<div class="avatar">${esc((u.name||u.email)[0].toUpperCase())}</div><div><div>${esc(u.name||u.email)}</div><div class="role">${esc(u.role)} ·${CF?' <a href="#" id="chpw" style="color:#1e3a9e">เปลี่ยนรหัส</a> ·':''} <a href="#" id="lo" style="color:#1e3a9e">ออกจากระบบ</a></div></div>`:`<div class="avatar">👁</div><div><div>มุมมองสาธารณะ</div><div class="role">แสดงเฉพาะจุดที่เปิดเผย</div></div>`;
   if(u)$('#lo').onclick=e=>{e.preventDefault();logout()};
   if(u&&CF)$('#chpw').onclick=e=>{e.preventDefault();pwModal(false)};
@@ -601,6 +603,25 @@ function qrModal(mapOnly,codes){
     list.forEach(s=>cards.push(`<div class="card"><div class="hd">${esc(CFG.company)} · Mousetrap</div><img src="${qrUrl(stUrl(s.code))}"><div class="c">${esc(s.code)}</div><div class="n">${esc(s.name)}</div><div class="s">${esc(s.zone)} · ${esc(s.type)}</div></div>`));
     if(!cards.length)return toast('ไม่มีรายการที่จะพิมพ์',1);
     const ps=$('#printSheet');ps.innerHTML=`<div class="grid" style="--cols:${$('#qC').value}">${cards.join('')}</div>`;setTimeout(()=>{window.print()},250)}})}
+
+/* ================= ตั้งค่าบริษัท/ระบบ (Admin) ================= */
+async function settingsModal(){
+  let r;try{r=await api('/settings')}catch(e){return toast('โหลดการตั้งค่าไม่สำเร็จ: '+e.message,1)}
+  const st=r.settings,ig=r.integrations||{};
+  const tag=(ok,t)=>`<span style="display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;background:${ok?'#dcfce7':'#f1f5f9'};color:${ok?'#166534':'#475569'}">${ok?'✓ ':''}${t}</span>`;
+  modal(`<div class="md"><div class="mh">⚙️ ตั้งค่าข้อมูลบริษัท / ระบบ<button class="x" data-close style="margin-left:auto">✕</button></div><div class="mbd">
+   <label class="f">ชื่อบริษัท (แสดงที่หัวเว็บ รายงาน Excel/JPEG แผ่น QR และหน้าสาธารณะ)</label><input class="in" id="sC" maxlength="120" value="${esc(st.company)}" placeholder="เช่น บริษัท เอสเอ็มแอล จำกัด">
+   <label class="f">ช่องทางติดต่อ (แสดงในหน้าสาธารณะ เช่น เบอร์โทร/อีเมลฝ่ายอาคาร)</label><input class="in" id="sT" maxlength="200" value="${esc(st.contact)}" placeholder="เช่น โทร 02-xxx-xxxx ต่อ 123">
+   <label class="f">URL เว็บจริง (ใช้สร้าง QR Code เว้นว่าง = ใช้ URL ปัจจุบัน)</label><input class="in" id="sU" maxlength="200" value="${esc(st.publicBaseUrl)}" placeholder="${esc(location.origin)}">
+   <label class="f">อีเมลผู้รับเริ่มต้นสำหรับส่งรายงาน (คั่นด้วย ;)</label><input class="in" id="sM" maxlength="300" value="${esc(st.defaultMailTo)}" placeholder="a@company.com;b@company.com">
+   <div class="sec">สถานะการเชื่อมต่อ (ตั้งค่าใน Cloudflare → Variables and Secrets)</div>
+   <div style="line-height:2.2">LINE กลุ่มแจ้งเตือน ${tag(ig.line,ig.line?'พร้อมใช้งาน':'ยังไม่ตั้งค่า (LINE_TOKEN, LINE_TO)')}<br>ส่งอีเมลอัตโนมัติ ${tag(ig.mail,ig.mail?'พร้อมใช้งาน':'ไม่ใช้ (เปิดโปรแกรมอีเมลในเครื่องแทน)')}</div>
+   <div style="margin-top:8px;font-size:12px;color:var(--mut)">คีย์/Token เป็นข้อมูลลับ จึงตั้งผ่าน Cloudflare เท่านั้น ไม่เก็บในหน้านี้</div>
+  </div><div class="mf"><button class="btn" data-close>ยกเลิก</button><button class="btn p" id="sGo">บันทึก</button></div></div>`,close=>{
+   $('#sGo').onclick=async()=>{const b=$('#sGo');b.disabled=true;
+    try{const o=await api('/settings',{method:'PUT',body:{company:$('#sC').value,contact:$('#sT').value,publicBaseUrl:$('#sU').value,defaultMailTo:$('#sM').value}});
+      CFG.company=o.settings.company;CFG.contact=o.settings.contact;CFG.publicBaseUrl=o.settings.publicBaseUrl;CFG.defaultMailTo=o.settings.defaultMailTo;applySettings(o.settings);close();toast('บันทึกการตั้งค่าแล้ว')}
+    catch(e){b.disabled=false;toast({bad_url:'URL เว็บไม่ถูกต้อง (ต้องขึ้นต้น https://)',bad_email:'รูปแบบอีเมลผู้รับไม่ถูกต้อง'}[e.message]||('บันทึกไม่สำเร็จ: '+e.message),1)}}})}
 
 /* ================= Users (Admin) ================= */
 function usersModal(){
