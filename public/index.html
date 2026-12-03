@@ -144,7 +144,7 @@ table.t th{color:var(--mut);font-weight:600;font-size:12px}
 
 <header id="hdr" class="hidden">
   <div class="brand">
-    <svg width="30" height="30" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#fff" opacity=".18"/><ellipse cx="14" cy="18" rx="8" ry="5.5" fill="#fff"/><circle cx="21" cy="12" r="3.6" fill="#fff"/><circle cx="23.6" cy="9.3" r="2" fill="#fff"/><circle cx="19.4" cy="9.2" r="2" fill="#fff"/><path d="M6 19c-3 1-4 4-3 6" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+    <img id="brandLogo" class="hidden" alt="" style="height:34px;max-width:120px;object-fit:contain;background:#fff;border-radius:8px;padding:3px"><svg id="brandIco" width="30" height="30" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#fff" opacity=".18"/><ellipse cx="14" cy="18" rx="8" ry="5.5" fill="#fff"/><circle cx="21" cy="12" r="3.6" fill="#fff"/><circle cx="23.6" cy="9.3" r="2" fill="#fff"/><circle cx="19.4" cy="9.2" r="2" fill="#fff"/><path d="M6 19c-3 1-4 4-3 6" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
     <div><b>Mousetrap</b><small id="company">Monitoring</small></div>
   </div>
   <div class="hspace"></div>
@@ -201,7 +201,7 @@ const STATUS={
   missing:{t:'ไม่มีกรงดักหนู/สูญหาย',c:'#6b7280',tc:'#fff'}};
 const TYPES=['กรงดักหนู','กล่องเหยื่อ','แผ่นกาวดักหนู','เครื่องดักไฟฟ้า'];
 function toast(m,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),err?5000:2600)}
-function applySettings(st){if(!st)return;['company','contact','publicBaseUrl','defaultMailTo'].forEach(k=>{if(typeof st[k]==='string'&&(st[k]||k==='company'&&CF))CFG[k]=st[k]});const c=$('#company');if(c)c.textContent=CFG.company||'Monitoring'}
+function applySettings(st){if(!st)return;['company','contact','publicBaseUrl','defaultMailTo','logo'].forEach(k=>{if(typeof st[k]==='string'&&(st[k]||k==='company'&&CF))CFG[k]=st[k]});const c=$('#company');if(c)c.textContent=CFG.company||'Monitoring';const bl=$('#brandLogo'),bi=$('#brandIco');if(bl&&bi){const on=!!CFG.logo;if(on)bl.src=CFG.logo;bl.classList.toggle('hidden',!on);bi.style.display=on?'none':''}}
 function toBase(){return (CFG.publicBaseUrl||location.href.split('#')[0]).replace(/\/$/,'')}
 const stUrl=c=>toBase()+'#/s/'+encodeURIComponent(c);
 function qrUrl(text){if(typeof qrcode==='undefined')return '';const q=qrcode(0,'M');q.addData(text);q.make();return q.createDataURL(8,2)}
@@ -339,7 +339,7 @@ async function boot(){
 function loginScreen(msg){
   $('#hdr').classList.add('hidden');$('#app').classList.add('hidden');
   const l=$('#login');l.classList.remove('hidden');
-  l.innerHTML=`<div class="lc"><svg width="64" height="64" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#1e3a9e"/><ellipse cx="14" cy="18" rx="8" ry="5.5" fill="#fff"/><circle cx="21" cy="12" r="3.6" fill="#fff"/><circle cx="23.6" cy="9.3" r="2" fill="#fff"/><circle cx="19.4" cy="9.2" r="2" fill="#fff"/><path d="M6 19c-3 1-4 4-3 6" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+  l.innerHTML=`<div class="lc">${CFG.logo?`<img src="${CFG.logo}" alt="" style="max-height:72px;max-width:220px;object-fit:contain;margin-bottom:6px">`:''}<svg style="${CFG.logo?'display:none':''}" width="64" height="64" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#1e3a9e"/><ellipse cx="14" cy="18" rx="8" ry="5.5" fill="#fff"/><circle cx="21" cy="12" r="3.6" fill="#fff"/><circle cx="23.6" cy="9.3" r="2" fill="#fff"/><circle cx="19.4" cy="9.2" r="2" fill="#fff"/><path d="M6 19c-3 1-4 4-3 6" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
   <h1>Mousetrap Monitoring</h1><p>ระบบติดตามจุดติดตั้งกรงดักหนู · ${esc(CFG.company)}</p>
   ${msg?`<div style="color:#b91c1c;margin-bottom:10px">${esc(msg)}</div>`:''}
   ${CF?`<form id="cfForm" style="text-align:left"><label class="f">อีเมล</label><input class="in" id="cfE" type="email" autocomplete="username" required><label class="f">รหัสผ่าน</label><input class="in" id="cfP" type="password" autocomplete="current-password" required><button class="btn p" type="submit" id="cfGo">เข้าสู่ระบบ</button></form>`:M365?`<button class="btn p ms" id="lgMs"><i><b style="background:#f25022"></b><b style="background:#7fba00"></b><b style="background:#00a4ef"></b><b style="background:#ffb900"></b></i>เข้าสู่ระบบด้วย Microsoft 365</button>`
@@ -549,6 +549,7 @@ async function renderCanvas(L){
   const c=document.createElement('canvas');c.width=W;c.height=H+head+foot;const x=c.getContext('2d');const F="'Noto Sans Thai','Sarabun',sans-serif";
   const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#1e3a9e');g.addColorStop(1,'#7cc3ec');x.fillStyle=g;x.fillRect(0,0,W,head);
   x.fillStyle='#fff';x.font=`700 ${head*.42}px ${F}`;x.textBaseline='middle';x.fillText(`Mousetrap – ${L.name}`,W*.02,head*.4);x.font=`400 ${head*.26}px ${F}`;x.fillText(`${CFG.company||''}  ·  ข้อมูล ณ ${fmtD(new Date())}`,W*.02,head*.78);
+  if(CFG.logo){try{const lg=await loadImg(CFG.logo),lh=head*.78,lw=lh*lg.naturalWidth/lg.naturalHeight;x.fillStyle='#fff';x.fillRect(W*.98-lw-head*.1,head*.11,lw+head*.2,head*.78);x.drawImage(lg,W*.98-lw,head*.11+head*.04,lw,lh-head*.08)}catch(e){}}
   x.drawImage(im,0,head,W,H);
   const st=S.stations.filter(s=>s.layoutId===L.id);const rw=Math.max(15,W*.0125)*1.3,rh=rw*.68;
   st.forEach(s=>{const px=s.x/100*W,py=head+s.y/100*H;const col=STATUS[s.status]||STATUS.new;x.beginPath();x.ellipse(px,py,rw*1.15,rh,0,0,7);x.fillStyle=col.c;x.fill();x.lineWidth=s.status==='new'?3:2.5;x.strokeStyle=s.status==='new'?'#e11d1d':'#fff';x.stroke();x.fillStyle=col.tc;x.font=`700 ${rw*.95}px ${F}`;x.textAlign='center';x.textBaseline='middle';x.fillText(numOf(s.code),px,py+1)});
@@ -599,8 +600,8 @@ function qrModal(mapOnly,codes){
   </div><div class="mf"><button class="btn" data-close>ปิด</button><button class="btn p" id="qGo">🖨 พิมพ์</button></div></div>`,close=>{
    $('#qGo').onclick=()=>{let list=[];if(!mapOnly){const v=$('#qS').value;list=v==='all'?S.stations:v==='layout'?S.stations.filter(s=>s.layoutId===S.layoutId):v==='pub'?S.stations.filter(s=>s.isPublic):S.stations.filter(s=>(codes||[]).includes(s.code))}
     list=list.slice().sort((a,b)=>a.code.localeCompare(b.code,undefined,{numeric:true}));
-    const cards=[];if($('#qM').value==='1')cards.push(`<div class="card"><div class="hd">${esc(CFG.company)} · Mousetrap</div><img src="${qrUrl(toBase()+'#/public')}"><div class="c">แผนผังจุดดักหนู</div><div class="s">สแกนเพื่อดูแผนผังสาธารณะ</div></div>`);
-    list.forEach(s=>cards.push(`<div class="card"><div class="hd">${esc(CFG.company)} · Mousetrap</div><img src="${qrUrl(stUrl(s.code))}"><div class="c">${esc(s.code)}</div><div class="n">${esc(s.name)}</div><div class="s">${esc(s.zone)} · ${esc(s.type)}</div></div>`));
+    const cards=[];if($('#qM').value==='1')cards.push(`<div class="card"><div class="hd">${CFG.logo?`<img src="${CFG.logo}" alt="" style="height:22px;width:auto;max-width:60px;vertical-align:middle;margin-right:5px;image-rendering:auto">`:''}${esc(CFG.company)} · Mousetrap</div><img src="${qrUrl(toBase()+'#/public')}"><div class="c">แผนผังจุดดักหนู</div><div class="s">สแกนเพื่อดูแผนผังสาธารณะ</div></div>`);
+    list.forEach(s=>cards.push(`<div class="card"><div class="hd">${CFG.logo?`<img src="${CFG.logo}" alt="" style="height:22px;width:auto;max-width:60px;vertical-align:middle;margin-right:5px;image-rendering:auto">`:''}${esc(CFG.company)} · Mousetrap</div><img src="${qrUrl(stUrl(s.code))}"><div class="c">${esc(s.code)}</div><div class="n">${esc(s.name)}</div><div class="s">${esc(s.zone)} · ${esc(s.type)}</div></div>`));
     if(!cards.length)return toast('ไม่มีรายการที่จะพิมพ์',1);
     const ps=$('#printSheet');ps.innerHTML=`<div class="grid" style="--cols:${$('#qC').value}">${cards.join('')}</div>`;setTimeout(()=>{window.print()},250)}})}
 
@@ -609,8 +610,12 @@ async function settingsModal(){
   let r;try{r=await api('/settings')}catch(e){return toast('โหลดการตั้งค่าไม่สำเร็จ: '+e.message,1)}
   const st=r.settings,ig=r.integrations||{};
   const tag=(ok,t)=>`<span style="display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;background:${ok?'#dcfce7':'#f1f5f9'};color:${ok?'#166534':'#475569'}">${ok?'✓ ':''}${t}</span>`;
+  let logo=st.logo||'';
   modal(`<div class="md"><div class="mh">⚙️ ตั้งค่าข้อมูลบริษัท / ระบบ<button class="x" data-close style="margin-left:auto">✕</button></div><div class="mbd">
    <label class="f">ชื่อบริษัท (แสดงที่หัวเว็บ รายงาน Excel/JPEG แผ่น QR และหน้าสาธารณะ)</label><input class="in" id="sC" maxlength="120" value="${esc(st.company)}" placeholder="เช่น บริษัท เอสเอ็มแอล จำกัด">
+   <label class="f">โลโก้บริษัท (PNG/JPG ไม่เกิน 5MB ระบบย่อให้อัตโนมัติ · แสดงที่หัวเว็บ หน้า Login แผ่น QR และรูป JPEG)</label>
+   <div class="row" style="gap:10px;align-items:center"><div style="width:120px;height:56px;border:1px dashed #cbd5e1;border-radius:8px;display:flex;align-items:center;justify-content:center;background:#fff;overflow:hidden"><img id="sLp" alt="" style="max-width:112px;max-height:50px;${st.logo?'':'display:none'}" ${st.logo?`src="${st.logo}"`:''}><span id="sLn" style="font-size:11px;color:#94a3b8;${st.logo?'display:none':''}">ยังไม่มีโลโก้</span></div>
+    <input type="file" id="sLf" accept="image/png,image/jpeg,image/webp" class="hidden"><button class="btn" id="sLb" type="button">เลือกรูป…</button><button class="btn d" id="sLx" type="button" ${st.logo?'':'disabled'}>ลบโลโก้</button></div>
    <label class="f">ช่องทางติดต่อ (แสดงในหน้าสาธารณะ เช่น เบอร์โทร/อีเมลฝ่ายอาคาร)</label><input class="in" id="sT" maxlength="200" value="${esc(st.contact)}" placeholder="เช่น โทร 02-xxx-xxxx ต่อ 123">
    <label class="f">URL เว็บจริง (ใช้สร้าง QR Code เว้นว่าง = ใช้ URL ปัจจุบัน)</label><input class="in" id="sU" maxlength="200" value="${esc(st.publicBaseUrl)}" placeholder="${esc(location.origin)}">
    <label class="f">อีเมลผู้รับเริ่มต้นสำหรับส่งรายงาน (คั่นด้วย ;)</label><input class="in" id="sM" maxlength="300" value="${esc(st.defaultMailTo)}" placeholder="a@company.com;b@company.com">
@@ -618,10 +623,16 @@ async function settingsModal(){
    <div style="line-height:2.2">LINE กลุ่มแจ้งเตือน ${tag(ig.line,ig.line?'พร้อมใช้งาน':'ยังไม่ตั้งค่า (LINE_TOKEN, LINE_TO)')}<br>ส่งอีเมลอัตโนมัติ ${tag(ig.mail,ig.mail?'พร้อมใช้งาน':'ไม่ใช้ (เปิดโปรแกรมอีเมลในเครื่องแทน)')}</div>
    <div style="margin-top:8px;font-size:12px;color:var(--mut)">คีย์/Token เป็นข้อมูลลับ จึงตั้งผ่าน Cloudflare เท่านั้น ไม่เก็บในหน้านี้</div>
   </div><div class="mf"><button class="btn" data-close>ยกเลิก</button><button class="btn p" id="sGo">บันทึก</button></div></div>`,close=>{
+   const showL=()=>{const i=$('#sLp');i.style.display=logo?'':'none';if(logo)i.src=logo;$('#sLn').style.display=logo?'none':'';$('#sLx').disabled=!logo};
+   $('#sLb').onclick=()=>$('#sLf').click();$('#sLx').onclick=()=>{logo='';showL()};
+   $('#sLf').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>5e6)return toast('ไฟล์ใหญ่เกิน 5MB',1);
+    try{const u=URL.createObjectURL(f);const im=await loadImg(u);const k=Math.min(1,320/im.naturalWidth,120/im.naturalHeight),w=Math.max(1,Math.round(im.naturalWidth*k)),h=Math.max(1,Math.round(im.naturalHeight*k));
+     const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);
+     let d=c.toDataURL('image/png');if(d.length>300000)d=c.toDataURL('image/jpeg',.9);if(d.length>300000)return toast('รูปซับซ้อนเกินไป ลองใช้รูปที่เล็กลง',1);logo=d;showL()}catch(er){toast('อ่านรูปไม่ได้: '+er.message,1)}};
    $('#sGo').onclick=async()=>{const b=$('#sGo');b.disabled=true;
-    try{const o=await api('/settings',{method:'PUT',body:{company:$('#sC').value,contact:$('#sT').value,publicBaseUrl:$('#sU').value,defaultMailTo:$('#sM').value}});
-      CFG.company=o.settings.company;CFG.contact=o.settings.contact;CFG.publicBaseUrl=o.settings.publicBaseUrl;CFG.defaultMailTo=o.settings.defaultMailTo;applySettings(o.settings);close();toast('บันทึกการตั้งค่าแล้ว')}
-    catch(e){b.disabled=false;toast({bad_url:'URL เว็บไม่ถูกต้อง (ต้องขึ้นต้น https://)',bad_email:'รูปแบบอีเมลผู้รับไม่ถูกต้อง'}[e.message]||('บันทึกไม่สำเร็จ: '+e.message),1)}}})}
+    try{const o=await api('/settings',{method:'PUT',body:{company:$('#sC').value,contact:$('#sT').value,publicBaseUrl:$('#sU').value,defaultMailTo:$('#sM').value,logo}});
+      CFG.company=o.settings.company;CFG.contact=o.settings.contact;CFG.publicBaseUrl=o.settings.publicBaseUrl;CFG.defaultMailTo=o.settings.defaultMailTo;CFG.logo=o.settings.logo;applySettings(o.settings);close();toast('บันทึกการตั้งค่าแล้ว')}
+    catch(e){b.disabled=false;toast({bad_url:'URL เว็บไม่ถูกต้อง (ต้องขึ้นต้น https://)',bad_email:'รูปแบบอีเมลผู้รับไม่ถูกต้อง',bad_logo:'ไฟล์โลโก้ไม่ถูกต้อง'}[e.message]||('บันทึกไม่สำเร็จ: '+e.message),1)}}})}
 
 /* ================= Users (Admin) ================= */
 function usersModal(){

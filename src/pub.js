@@ -15,7 +15,7 @@ export async function handlePub(env) {
   }
   const st = await loadSettings(env.DB);
   return json({
-    company: st.company, contact: st.contact,
+    company: st.company, contact: st.contact, logo: st.logo,
     layouts,
     stations: S.results.map((r) => ({ code: r.code, name: r.name, zone: r.zone, type: r.type, layoutId: r.layout_id, x: r.x, y: r.y, status: r.status, photo: r.photo || '', lastDate: r.last_date || '' }))
   }, 200, { 'cache-control': 'public, max-age=60' });
@@ -24,5 +24,5 @@ export async function handlePub(env) {
 // ชื่อบริษัทสำหรับหน้า Login (ไม่ต้องล็อกอิน) – คืนเฉพาะข้อมูลที่เปิดเผยได้
 export async function handlePubInfo(env) {
   const st = await loadSettings(env.DB);
-  return json({ company: st.company }, 200, { 'cache-control': 'public, max-age=60' });
+  return json({ company: st.company, logo: st.logo }, 200, { 'cache-control': 'public, max-age=60' });
 }
